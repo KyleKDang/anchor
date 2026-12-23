@@ -6,8 +6,8 @@ import { useHeldPlace } from "./useHeldPlace";
 /**
  * The one way in and out of edit mode, in reach however far down the wall the owner is.
  *
- * The toggle sits in the controls at the top of the screen. Once they have scrolled out of
- * view above, it floats at the bottom of the screen for as long as any of the wall is still
+ * The toggle sits in the controls at the top of the screen. Once its place there has scrolled
+ * out of view above, it floats at the bottom of the screen for as long as any of the wall is still
  * in view, and steps aside while a poster is being dragged so it never covers a place to
  * drop (screens-and-flows.md, "Edit mode").
  *

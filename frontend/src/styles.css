@@ -1201,7 +1201,7 @@ a.poster-link:hover .poster {
 
 /* The read-only wall leaves the line under a title as tall as the anchor toggle that edit
    mode puts there (`button.anchor-badge`: its text, padding and border), so every row is
-   the same height in both and only an empty band can move one poster against another. */
+   the same height in both. */
 .ordering-steady .film-year {
   display: flex;
   align-items: center;
@@ -1231,7 +1231,7 @@ a.poster-link:hover .poster {
   visibility: hidden;
 }
 
-/* The same button once the controls have scrolled away. At the bottom, because the top
+/* The same button once its place has scrolled away. At the bottom, because the top
    already holds the rail and the sticky band headers; over those, and under the rail.
    Centered by its margins, since a transform would be animated and slide it into place. */
 .edit-slot .button[data-floating] {

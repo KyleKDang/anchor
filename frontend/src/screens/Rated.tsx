@@ -83,7 +83,7 @@ export function Rated() {
 
   // The ring goes when the film is moved or the owner leaves; both live in the URL.
   const unring = useCallback(
-    () => setParams((current) => without(current, "film"), { replace: true }),
+    () => setParams(without(liveParams(), "film"), { replace: true }),
     [setParams],
   );
   const toggleEditing = useCallback(() => {
@@ -492,8 +492,8 @@ function QueuedFilm({ film, onLeft }: { film: FilmCard; onLeft: () => void }) {
 }
 
 /**
- * The URL as it is, not as last rendered: the router commits in a transition, so a second
- * quick press can arrive before the first has reached the screen.
+ * The URL as it is, not as last rendered, so that two writes in one go build on each other
+ * instead of the second undoing the first.
  */
 function liveParams(): URLSearchParams {
   return new URLSearchParams(window.location.search);
