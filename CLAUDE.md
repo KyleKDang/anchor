@@ -15,14 +15,14 @@ Everything else is an `enhancement`: a change to behaviour that ships as its tic
 
 **Every issue is filed with both labels, a category and a state.**
 The category is `bug` or `enhancement`; the state is one of the five in `docs/agents/triage-labels.md`.
-An issue written out in full, with its citations and acceptance criteria, is filed `ready-for-agent` in the same breath, because it is already triaged and the label is what `/ship` and the frontier query read.
+An issue written out in full, with its citations and acceptance criteria, is filed `ready-for-agent` in the same breath, because it is already triaged and the label is what `/ship-ticket` and the frontier query read.
 Leave it `needs-triage` only when it genuinely still needs a decision from the owner.
 An issue carrying no state label at all is the failure mode to avoid: it is invisible to every query that looks for work.
 
 ## Implementing a ticket
 
-`/ship #N` is the whole prompt: it drives one ticket from claim to close, and the ticket carries everything needed, feature or bug.
-`/ship` owns the sequence; this file owns what is specific to Anchor.
+`/ship-ticket #N` is the whole prompt: it drives one ticket from claim to close, and the ticket carries everything needed, feature or bug.
+`/ship-ticket` owns the sequence; this file owns what is specific to Anchor.
 
 **The brief.**
 The ticket's Spec citations are required reading, and its Test seam section names where the tests live.
