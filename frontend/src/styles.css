@@ -1201,7 +1201,7 @@ a.poster-link:hover .poster {
 
 /* The read-only wall leaves the line under a title as tall as the anchor toggle that edit
    mode puts there (`button.anchor-badge`: its text, padding and border), so every row is
-   the same height in both and no poster shifts when the owner switches. */
+   the same height in both and only an empty band can move one poster against another. */
 .ordering-steady .film-year {
   display: flex;
   align-items: center;
@@ -1226,7 +1226,7 @@ a.poster-link:hover .poster {
 }
 
 /* Its floating twin is showing. It keeps its place, so nothing below it moves. */
-.edit-bar > .button[data-away] {
+.edit-bar > .button[data-floating] {
   visibility: hidden;
 }
 
