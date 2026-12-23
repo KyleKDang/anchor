@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import {
@@ -18,7 +18,10 @@ import { Poster } from "../films/Poster";
 import { filmPath, placePath, releaseYear } from "../films/tmdb";
 import { useAsyncAction } from "../films/useAsyncAction";
 import { EditableWall } from "./rated/EditableWall";
+import { EditToggle } from "./rated/EditToggle";
 import { editableBands } from "./rated/moves";
+import { useEditKeys } from "./rated/useEditKeys";
+import { useHeldPlace } from "./rated/useHeldPlace";
 
 /**
  * The Rated screen: the ordering as ten band rows, and the rate-later queue below it.
@@ -38,12 +41,16 @@ import { editableBands } from "./rated/moves";
  * there only on the position sort, since a flat list has no rank to drag to, and never
  * on the demo account, whose wall is content rather than a control. Edit mode lives in
  * the URL: "Adjust on the wall" is then a plain link, and the back button leaves it.
+ * The toggle stays in reach down the wall, by a floating button and by the keyboard, and
+ * using it never moves the posters the owner is looking at.
  */
 export function Rated() {
   const { account } = useAuth();
   const [filters, setFilters] = useState<RatedFilters>({ sort: "position" });
   const [rated, setRated] = useState<RatedScreen | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const wall = useRef<HTMLElement>(null);
   const [params, setParams] = useSearchParams();
   const highlighted = Number(params.get("film")) || null;
   const editable = (filters.sort ?? "position") === "position" && account?.demo === false;
@@ -81,14 +88,15 @@ export function Rated() {
     () => setParams((current) => without(current, "film"), { replace: true }),
     [setParams],
   );
-  const toggleEditing = useCallback(
-    () =>
-      setParams(
-        (current) => (current.has("edit") ? without(current, "edit", "film") : withEdit(current)),
-        { replace: true },
-      ),
-    [setParams],
-  );
+  const holdPlace = useHeldPlace(wall, editing);
+  const toggleEditing = useCallback(() => {
+    holdPlace();
+    setParams(
+      (current) => (current.has("edit") ? without(current, "edit", "film") : withEdit(current)),
+      { replace: true },
+    );
+  }, [holdPlace, setParams]);
+  useEditKeys({ available: editable && loaded, editing, dragging, onToggle: toggleEditing });
 
   return (
     <>
@@ -106,10 +114,12 @@ export function Rated() {
             onChange={setFilters}
             editable={editable}
             editing={editing}
+            dragging={dragging}
+            wall={wall}
             onToggleEditing={toggleEditing}
           />
 
-          <section className="section" aria-labelledby="ordering-heading">
+          <section className="section" aria-labelledby="ordering-heading" ref={wall}>
             <h2 id="ordering-heading">Your ordering</h2>
             {/* Two ambient lines, and edit mode is the one place both can show at once:
                 the wall step's explanation is what the owner was sent here to read, and
@@ -121,6 +131,7 @@ export function Rated() {
                 rated={rated}
                 bands={bands}
                 highlighted={highlighted}
+                onDragging={setDragging}
                 onMoved={unring}
                 onSettled={load}
               />
@@ -207,6 +218,8 @@ function Controls({
   onChange,
   editable,
   editing,
+  dragging,
+  wall,
   onToggleEditing,
 }: {
   rated: RatedScreen;
@@ -214,6 +227,8 @@ function Controls({
   onChange: (filters: RatedFilters) => void;
   editable: boolean;
   editing: boolean;
+  dragging: boolean;
+  wall: RefObject<HTMLElement | null>;
   onToggleEditing: () => void;
 }) {
   const set = (patch: RatedFilters) => onChange({ ...filters, ...patch });
@@ -222,20 +237,18 @@ function Controls({
     <div className="rated-controls" data-editing={editing ? "true" : undefined}>
       {editable && (
         <div className="edit-bar">
-          <button
-            type="button"
-            className={editing ? "button" : "button secondary"}
-            aria-pressed={editing}
-            onClick={onToggleEditing}
-          >
-            {editing ? "Done editing" : "Edit the wall"}
-          </button>
+          <EditToggle
+            editing={editing}
+            dragging={dragging}
+            wall={wall}
+            onToggle={onToggleEditing}
+          />
           {editing && (
             <p className="muted edit-hint">
               Drag a poster to move it, within its band or into another. Every move saves at once.{" "}
               <span className="edit-hint-keys">
                 With a poster selected, ← and → move it one rank, Shift for the ends, ↑ and ↓ across
-                bands; Esc drops a drag where it started.
+                bands. Esc cancels a drag, and otherwise leaves edit mode; E toggles it.
               </span>
             </p>
           )}
@@ -377,7 +390,7 @@ function BandSection({ row, highlighted }: { row: BandRow; highlighted: number |
           </span>
         )}
       </header>
-      <ol className="ordering">
+      <ol className="ordering ordering-steady">
         {row.films.map((film) => (
           <WallCell key={film.tmdb_id} film={film} highlighted={film.tmdb_id === highlighted} />
         ))}
