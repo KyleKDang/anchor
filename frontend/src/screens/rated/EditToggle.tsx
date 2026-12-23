@@ -20,12 +20,15 @@ export function EditToggle({
   editing,
   dragging,
   wall,
+  isEditing,
   onToggle,
 }: {
   editing: boolean;
   dragging: boolean;
   /** The section the wall is in, whose end is where the toggle stops floating. */
   wall: RefObject<HTMLElement | null>;
+  /** Whether edit mode is on at this instant, which `editing` can lag by a render. */
+  isEditing: () => boolean;
   onToggle: () => void;
 }) {
   const slot = useRef<HTMLDivElement>(null);
@@ -34,7 +37,12 @@ export function EditToggle({
     holdPlace();
     onToggle();
   }, [holdPlace, onToggle]);
-  useEditKeys({ editing, dragging, onToggle: toggle });
+  // Asked at the press, not read off the last render: an Escape hard on the heels of the
+  // press that left edit mode would otherwise toggle it straight back on.
+  const leave = useCallback(() => {
+    if (isEditing()) toggle();
+  }, [isEditing, toggle]);
+  useEditKeys({ dragging, onToggle: toggle, onLeave: leave });
   // After the held place on purpose: where that scrolls to decides whether this floats, and
   // both have to land in the one commit.
   const floating = useAlongTheWall(slot, wall, editing) && !dragging;

@@ -101,6 +101,17 @@ test("an owner far down the wall enters and leaves edit mode without scrolling b
   await page.keyboard.press("e");
   await expect(leave).toBeInViewport();
 
+  // Two presses before the screen has caught up with the first: the second still answers to
+  // what the first one did, so Escape neither re-enters nor is lost.
+  await pressAtOnce(page, "e", "Escape");
+  await expect(enter).toBeInViewport();
+  await expect(page).toHaveURL(/\/rated$/);
+  await pressAtOnce(page, "e", "Escape");
+  await expect(enter).toBeInViewport();
+  await expect(page).toHaveURL(/\/rated$/);
+  await page.keyboard.press("e");
+  await expect(leave).toBeInViewport();
+
   // Mid-drag the button is out of the way, E does nothing, and Escape only cancels.
   const handle = page.getByRole("button", { name: "Move Fight Club" });
   const box = await handle.boundingBox();
@@ -120,6 +131,13 @@ test("an owner far down the wall enters and leaves edit mode without scrolling b
   await expect(enter).toBeInViewport();
   await expect(page).toHaveURL(/\/rated$/);
 });
+
+/** Press keys back to back in one task, faster than React can render between them. */
+async function pressAtOnce(page: Page, ...keys: string[]): Promise<void> {
+  await page.evaluate((all) => {
+    for (const key of all) window.dispatchEvent(new KeyboardEvent("keydown", { key }));
+  }, keys);
+}
 
 /** A real pointer drag: a few pixels to start it, then a glide onto the target's cell. */
 async function drag(page: Page, from: Locator, to: Locator): Promise<void> {
