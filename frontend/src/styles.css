@@ -1220,38 +1220,31 @@ a.poster-link:hover .poster {
   margin-bottom: var(--s4);
 }
 
-/* Out of view is under whatever sticks to the top; EditToggle reads it from here. */
-.edit-bar > .button {
+/* The toggle's place in the controls. Out of view is under whatever sticks to the top;
+   EditToggle reads it from here. */
+.edit-slot {
+  display: flex;
   scroll-margin-top: calc(var(--strip-h) + var(--nav-h));
 }
 
-/* Its floating twin is showing. It keeps its place, so nothing below it moves. */
-.edit-bar > .button[data-floating] {
+.edit-blank {
   visibility: hidden;
 }
 
-/* The same toggle once the controls have scrolled away. At the bottom, because the top
-   already holds the rail and the sticky band headers; over those, and under the rail. */
-.edit-float {
+/* The same button once the controls have scrolled away. At the bottom, because the top
+   already holds the rail and the sticky band headers; over those, and under the rail.
+   Centered by its margins, since a transform would be animated and slide it into place. */
+.edit-slot .button[data-floating] {
   position: fixed;
   right: 0;
   bottom: calc(var(--s5) + env(safe-area-inset-bottom));
   left: 0;
   z-index: 15;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.edit-float[hidden] {
-  display: none;
-}
-
-.edit-float .button {
+  width: max-content;
   height: 2.5rem;
+  margin: 0 auto;
   padding: 0 var(--s5);
   box-shadow: var(--shadow-2);
-  pointer-events: auto;
 }
 
 .edit-hint {
@@ -3065,16 +3058,16 @@ a.poster-link:hover .poster {
     top: var(--strip-h);
   }
 
-  .edit-bar > .button {
+  .edit-slot {
     scroll-margin-top: var(--strip-h);
   }
 
   /* Above the tab bar, with room at the end of the page to scroll the last row clear. */
-  .edit-float {
+  .edit-slot .button[data-floating] {
     bottom: calc(var(--nav-h) + var(--s3) + env(safe-area-inset-bottom));
   }
 
-  .main:has(.edit-float) {
+  .main:has(.edit-slot) {
     padding-bottom: var(--s7);
   }
 

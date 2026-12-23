@@ -4,7 +4,7 @@ import { signUpOwner } from "./owner";
 
 /**
  * Edit mode on the wall: the toggle, a drag across bands, and the wall after a reload; and
- * the toggle staying in reach down the wall, by its floating twin and by the keyboard.
+ * the toggle staying in reach down the wall, floating and by the keyboard.
  *
  * Wiring, not behaviour - renumbering, the cross-band retire, and the filter rule are
  * pinned at the API seam - but nothing below the browser can show that a real drag ends
@@ -81,7 +81,7 @@ test("an owner far down the wall enters and leaves edit mode without scrolling b
   const film = page.getByRole("region", { name: "2.5 stars" }).getByRole("listitem");
   await expect(enter).toBeVisible();
 
-  // One toggle at a time: `toBeInViewport` is strict, so two on the page would fail it.
+  // The locator is strict, so a second toggle anywhere on the page would fail these.
   await film.scrollIntoViewIfNeeded();
   await expect(enter).toBeInViewport();
   await enter.click();

@@ -6,14 +6,15 @@ import { useHeldPlace } from "./useHeldPlace";
 /**
  * The one way in and out of edit mode, in reach however far down the wall the owner is.
  *
- * The toggle lives in the controls at the top of the screen. Once it has scrolled out of
- * view above, the same toggle floats at the bottom of the screen for as long as any of the
- * wall is still in view, and steps aside while a poster is being dragged so it never
- * covers a place to drop (screens-and-flows.md, "Edit mode").
+ * The toggle sits in the controls at the top of the screen. Once they have scrolled out of
+ * view above, it floats at the bottom of the screen for as long as any of the wall is still
+ * in view, and steps aside while a poster is being dragged so it never covers a place to
+ * drop (screens-and-flows.md, "Edit mode").
  *
- * The two are one control in two places, so only ever one of them is there: the other is
- * hidden from the screen and the accessibility tree alike, and keyboard focus goes with
- * whichever is showing. The keys live here too, so they work exactly where the toggle is.
+ * It is one button that moves, never a second one: there is nothing to swap, so focus stays
+ * on it and a press can never land on a copy that has just gone. While it floats a blank of
+ * the same size keeps its place, so nothing in the controls reflows. The keys live here too,
+ * so they work exactly where the toggle is.
  */
 export function EditToggle({
   editing,
@@ -23,71 +24,66 @@ export function EditToggle({
 }: {
   editing: boolean;
   dragging: boolean;
-  /** The section the wall is in, whose end is where the floating toggle stops. */
+  /** The section the wall is in, whose end is where the toggle stops floating. */
   wall: RefObject<HTMLElement | null>;
   onToggle: () => void;
 }) {
-  const home = useRef<HTMLButtonElement>(null);
-  const float = useRef<HTMLButtonElement>(null);
+  const slot = useRef<HTMLDivElement>(null);
   const holdPlace = useHeldPlace(wall, editing);
   const toggle = useCallback(() => {
     holdPlace();
     onToggle();
   }, [holdPlace, onToggle]);
   useEditKeys({ editing, dragging, onToggle: toggle });
-  // After the held place on purpose: what it scrolls to decides which toggle shows, and
+  // After the held place on purpose: where that scrolls to decides whether this floats, and
   // both have to land in the one commit.
-  const along = useAlongTheWall(home, wall, editing);
-  const floating = along && !dragging;
-
-  // Runs in the commit that hides one of them, while the browser still has focus on it.
-  useLayoutEffect(() => {
-    const [from, to] = floating ? [home, float] : [float, home];
-    if (document.activeElement === from.current) to.current?.focus({ preventScroll: true });
-  }, [floating]);
-
-  const shared = {
-    type: "button",
-    className: editing ? "button" : "button secondary",
-    "aria-pressed": editing,
-    "aria-keyshortcuts": editing ? "E Escape" : "E",
-    title: editing ? "Shortcut: E or Esc" : "Shortcut: E",
-    onClick: toggle,
-    children: editing ? "Done editing" : "Edit the wall",
-  } as const;
+  const floating = useAlongTheWall(slot, wall, editing) && !dragging;
+  const label = editing ? "Done editing" : "Edit the wall";
 
   return (
-    <>
-      <button {...shared} ref={home} data-floating={floating ? "true" : undefined} />
-      <div className="edit-float" hidden={!floating}>
-        <button {...shared} ref={float} />
-      </div>
-    </>
+    <div className="edit-slot" ref={slot}>
+      {floating && (
+        <span className="button edit-blank" aria-hidden="true">
+          {label}
+        </span>
+      )}
+      <button
+        type="button"
+        className={editing ? "button" : "button secondary"}
+        aria-pressed={editing}
+        aria-keyshortcuts={editing ? "E Escape" : "E"}
+        title={editing ? "Shortcut: E or Esc" : "Shortcut: E"}
+        data-floating={floating ? "true" : undefined}
+        onClick={toggle}
+      >
+        {label}
+      </button>
+    </div>
   );
 }
 
 /**
- * Whether the owner is somewhere along the wall with its controls' toggle out of view above.
+ * Whether the owner is somewhere along the wall with the toggle's own place out of view above.
  *
  * Measured rather than observed, because what counts as out of view is under the sticky
- * rail, whose height changes with the breakpoint. The toggle carries that height as its
+ * rail, whose height changes with the breakpoint. The slot carries that height as its
  * `scroll-margin-top`, so the stylesheet stays the one place that knows it.
  */
 function useAlongTheWall(
-  toggleRef: RefObject<HTMLElement | null>,
+  slotRef: RefObject<HTMLElement | null>,
   wallRef: RefObject<HTMLElement | null>,
   editing: boolean,
 ): boolean {
   const [along, setAlong] = useState(false);
 
   const measure = useCallback(() => {
-    if (toggleRef.current === null || wallRef.current === null) return;
-    const top = parseFloat(getComputedStyle(toggleRef.current).scrollMarginTop);
+    if (slotRef.current === null || wallRef.current === null) return;
+    const top = parseFloat(getComputedStyle(slotRef.current).scrollMarginTop);
     setAlong(
-      toggleRef.current.getBoundingClientRect().bottom <= top &&
+      slotRef.current.getBoundingClientRect().bottom <= top &&
         wallRef.current.getBoundingClientRect().bottom > top,
     );
-  }, [toggleRef, wallRef]);
+  }, [slotRef, wallRef]);
 
   useLayoutEffect(measure, [measure, editing]);
 
