@@ -9,13 +9,14 @@ import { useEffect } from "react";
  * the wall itself before it reaches this listener.
  */
 export function useEditKeys({
-  editing,
   dragging,
   onToggle,
+  onLeave,
 }: {
-  editing: boolean;
   dragging: boolean;
   onToggle: () => void;
+  /** Leaves edit mode, and does nothing outside it. */
+  onLeave: () => void;
 }) {
   useEffect(() => {
     if (dragging) return;
@@ -24,14 +25,12 @@ export function useEditKeys({
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       if (takesLetters(event.target)) return;
       // Caps Lock makes it "E" with no Shift held, and it is still the same key.
-      const toggles = event.key.toLowerCase() === "e" || (event.key === "Escape" && editing);
-      if (!toggles) return;
-      event.preventDefault();
-      onToggle();
+      if (event.key.toLowerCase() === "e") onToggle();
+      else if (event.key === "Escape") onLeave();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [editing, dragging, onToggle]);
+  }, [dragging, onToggle, onLeave]);
 }
 
 /** A control a letter means something to: text is typed into it, or it jumps to an option. */

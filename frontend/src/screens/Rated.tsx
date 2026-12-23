@@ -87,10 +87,8 @@ export function Rated() {
     [setParams],
   );
   const toggleEditing = useCallback(() => {
-    // The URL as it is, not as last rendered: the router commits in a transition, so a
-    // second quick press can arrive before the first has reached the screen.
-    const current = new URLSearchParams(window.location.search);
-    setParams(current.has("edit") ? without(current, "edit", "film") : withEdit(current), {
+    const current = liveParams();
+    setParams(isEditing() ? without(current, "edit", "film") : withEdit(current), {
       replace: true,
     });
   }, [setParams]);
@@ -116,6 +114,7 @@ export function Rated() {
                   editing={editing}
                   dragging={dragging}
                   wall={wall}
+                  isEditing={isEditing}
                   onToggle={toggleEditing}
                 />
               )
@@ -490,6 +489,18 @@ function QueuedFilm({ film, onLeft }: { film: FilmCard; onLeft: () => void }) {
       </div>
     </li>
   );
+}
+
+/**
+ * The URL as it is, not as last rendered: the router commits in a transition, so a second
+ * quick press can arrive before the first has reached the screen.
+ */
+function liveParams(): URLSearchParams {
+  return new URLSearchParams(window.location.search);
+}
+
+function isEditing(): boolean {
+  return liveParams().has("edit");
 }
 
 function without(params: URLSearchParams, ...keys: string[]): URLSearchParams {
