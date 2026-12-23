@@ -65,6 +65,61 @@ test("an owner drags a film across bands and finds it there after a reload", asy
   ).toHaveCount(0);
 });
 
+test("an owner far down the wall enters and leaves edit mode without scrolling back up", async ({
+  page,
+  request,
+}) => {
+  await signUpOwner(page, request, "reach");
+  await rate(page, "Arrival", 4);
+  await rate(page, "Fight Club", 2.5);
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Rated" }).click();
+  // Short enough that even two films are a wall to scroll.
+  await page.setViewportSize({ width: 1280, height: 500 });
+  const enter = page.getByRole("button", { name: "Edit the wall" });
+  const leave = page.getByRole("button", { name: "Done editing" });
+  const film = page.getByRole("region", { name: "2.5 stars" }).getByRole("listitem");
+  await expect(enter).toBeVisible();
+
+  // One toggle at a time: `toBeInViewport` is strict, so two on the page would fail it.
+  await film.scrollIntoViewIfNeeded();
+  await expect(enter).toBeInViewport();
+  await enter.click();
+  await expect(page).toHaveURL(/\/rated\?edit=1$/);
+  await expect(film).toBeInViewport();
+  await expect(leave).toBeInViewport();
+  await leave.click();
+  await expect(page).toHaveURL(/\/rated$/);
+
+  // The keys: E both ways, and Escape only ever out.
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/rated$/);
+  await page.keyboard.press("e");
+  await expect(leave).toBeInViewport();
+  await page.keyboard.press("e");
+  await expect(enter).toBeInViewport();
+  await page.keyboard.press("e");
+  await expect(leave).toBeInViewport();
+
+  // Mid-drag the button is out of the way, E does nothing, and Escape only cancels.
+  const handle = page.getByRole("button", { name: "Move Fight Club" });
+  const box = await handle.boundingBox();
+  expect(box).not.toBeNull();
+  const at = { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 30, at.y, { steps: 5 });
+  await expect(leave).not.toBeInViewport();
+  await page.keyboard.press("e");
+  await page.keyboard.press("Escape");
+  await expect(leave).toBeInViewport();
+  await expect(page).toHaveURL(/\/rated\?edit=1$/);
+  await expect(film).toContainText("Fight Club");
+  await page.mouse.up();
+  await page.keyboard.press("Escape");
+  await expect(enter).toBeInViewport();
+  await expect(page).toHaveURL(/\/rated$/);
+});
+
 /** A real pointer drag: a few pixels to start it, then a glide onto the target's cell. */
 async function drag(page: Page, from: Locator, to: Locator): Promise<void> {
   const start = await from.boundingBox();

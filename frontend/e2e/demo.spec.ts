@@ -78,6 +78,9 @@ test("a visitor explores the demo from the front door and can look at everything
   await expect(topRow).toContainText(`${top.films.filter((film) => film.anchor).length} anchor`);
   await expect(page.getByRole("region", { name: "0.5 stars" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit the wall" })).toHaveCount(0);
+  await page.keyboard.press("e");
+  await expect(page.getByRole("button", { name: "Done editing" })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/rated$/);
 
   // The watchlist: the up-next zone with its pin, and the ranked pool below it.
   await rail.getByRole("link", { name: "Watchlist" }).click();

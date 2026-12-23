@@ -74,7 +74,9 @@ One toggle turns the wall into the editor; the demo account never has it.
 - While the account has no anchors, one ambient line in edit mode says what marking one does; it vanishes at the first anchor.
 - The wall auto-scrolls while a drag nears an edge, and Escape cancels a drag in progress.
 
-Leaving edit mode is the same toggle.
+Leaving edit mode is the same toggle, and the toggle is always in reach: once it scrolls out of view it floats at the bottom of the screen until the end of the wall, hidden while a poster is being dragged.
+E toggles edit mode from the keyboard, and Escape leaves it when no drag is in progress.
+Toggling keeps the posters in view where they are.
 
 ## Search screen
 

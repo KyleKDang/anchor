@@ -65,6 +65,7 @@ export function EditableWall({
   rated,
   bands,
   highlighted,
+  onDragging,
   onMoved,
   onSettled,
 }: {
@@ -73,6 +74,8 @@ export function EditableWall({
   bands: number[];
   /** The film just landed by the picker, ringed until it is moved. */
   highlighted: number | null;
+  /** A poster was picked up, or let go of. Must be stable. */
+  onDragging: (dragging: boolean) => void;
   /** The highlighted film was moved, so the ring has done its job. */
   onMoved: () => void;
   /** Every queued save has settled: time to re-read the wall. */
@@ -98,6 +101,22 @@ export function EditableWall({
   const burst = useRef(0);
   const refocus = useRef<number | null>(null);
   const reducedMotion = useReducedMotion();
+
+  // A drag owns the Escape that cancels it. Claimed on the way down, because the drag is
+  // already over by the time the press has bubbled up to the key that leaves edit mode.
+  const dragging = active !== null;
+  useLayoutEffect(() => {
+    if (!dragging) return;
+    const claimEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") event.preventDefault();
+    };
+    onDragging(true);
+    window.addEventListener("keydown", claimEscape, { capture: true });
+    return () => {
+      onDragging(false);
+      window.removeEventListener("keydown", claimEscape, { capture: true });
+    };
+  }, [dragging, onDragging]);
 
   // The server's answer replaces the local wall only while nothing is still saving: a
   // read that resolved mid-burst would put a poster back where it was three drops ago.
