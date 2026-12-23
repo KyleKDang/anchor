@@ -23,9 +23,13 @@ export function useHeldPlace(wallRef: RefObject<HTMLElement | null>, editing: bo
     });
     held.current = [];
     moved.sort((a, b) => a.by - b.by);
-    let left = moved.reduce((sum, { showing }) => sum + showing, 0) / 2;
-    const middle = moved.find(({ showing }) => (left -= showing) <= 0);
-    if (middle !== undefined) window.scrollBy({ top: middle.by, behavior: "instant" });
+    let remaining = moved.reduce((sum, { showing }) => sum + showing, 0) / 2;
+    for (const { by, showing } of moved) {
+      remaining -= showing;
+      if (remaining > 0) continue;
+      window.scrollBy({ top: by, behavior: "instant" });
+      break;
+    }
   }, [editing]);
 
   return useCallback(() => {

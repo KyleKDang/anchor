@@ -14,7 +14,10 @@ if (import.meta.env.VITE_SENTRY_DSN) {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <BrowserRouter>
+    {/* A navigation renders with the press that made it. The router's default defers it, which
+        leaves the screen behind the URL for a moment: long enough for a second key to act on
+        a state that has gone. Nothing here suspends, which is what deferring is for. */}
+    <BrowserRouter useTransitions={false}>
       <AuthProvider>
         <App />
       </AuthProvider>
