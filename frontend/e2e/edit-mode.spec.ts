@@ -3,7 +3,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { signUpOwner } from "./owner";
 
 /**
- * Edit mode on the wall: the toggle, a drag across bands, and the wall after a reload.
+ * Edit mode on the wall: the toggle, a drag across bands, and the wall after a reload; and
+ * the toggle staying in reach down the wall, by its floating twin and by the keyboard.
  *
  * Wiring, not behaviour - renumbering, the cross-band retire, and the filter rule are
  * pinned at the API seam - but nothing below the browser can show that a real drag ends

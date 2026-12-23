@@ -9,33 +9,39 @@ import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
  * rendered the page is scrolled by however far they moved.
  *
  * They do not all move alike when an empty band opens between two of them, or when one was
- * moved a moment ago and the read-only wall has not re-read it yet. The median is what the
- * most of them agree on, so a single poster that jumped never drags the page after it.
+ * moved a moment ago and the read-only wall has not re-read it yet. The page follows the
+ * weighted median, each poster counting for as much of it as was showing: what most of the
+ * wall on screen agrees on, whatever a sliver under the band header or one jump would say.
  */
 export function useHeldPlace(wallRef: RefObject<HTMLElement | null>, editing: boolean): () => void {
-  const held = useRef<Map<string, number> | null>(null);
+  const held = useRef<{ id: string; top: number; showing: number }[]>([]);
 
   useLayoutEffect(() => {
-    const before = held.current;
-    held.current = null;
-    if (before === null) return;
-    const moved: number[] = [];
-    for (const [id, top] of before) {
+    const moved = held.current.flatMap(({ id, top, showing }) => {
       const poster = document.getElementById(id);
-      if (poster !== null) moved.push(poster.getBoundingClientRect().top - top);
-    }
-    moved.sort((a, b) => a - b);
-    const by = moved[Math.floor(moved.length / 2)];
-    if (by !== undefined) window.scrollBy({ top: by, behavior: "instant" });
+      return poster === null ? [] : [{ by: poster.getBoundingClientRect().top - top, showing }];
+    });
+    held.current = [];
+    moved.sort((a, b) => a.by - b.by);
+    let left = moved.reduce((sum, { showing }) => sum + showing, 0) / 2;
+    const middle = moved.find(({ showing }) => (left -= showing) <= 0);
+    if (middle !== undefined) window.scrollBy({ top: middle.by, behavior: "instant" });
   }, [editing]);
 
   return useCallback(() => {
     if (wallRef.current === null) return;
-    const inView = new Map<string, number>();
-    for (const poster of wallRef.current.querySelectorAll(".ordering-slot")) {
+    const ceiling = underTheBandHeader(wallRef.current);
+    held.current = [...wallRef.current.querySelectorAll(".ordering-slot")].flatMap((poster) => {
       const { top, bottom } = poster.getBoundingClientRect();
-      if (bottom > 0 && top < window.innerHeight) inView.set(poster.id, top);
-    }
-    held.current = inView;
+      const showing = Math.min(bottom, window.innerHeight) - Math.max(top, ceiling);
+      return showing > 0 ? [{ id: poster.id, top, showing }] : [];
+    });
   }, [wallRef]);
+}
+
+/** Where the wall starts to show, below the rail and the band header stuck under it. */
+function underTheBandHeader(wall: HTMLElement): number {
+  const header = wall.querySelector<HTMLElement>(".band-header");
+  if (header === null) return 0;
+  return parseFloat(getComputedStyle(header).top) + header.offsetHeight;
 }

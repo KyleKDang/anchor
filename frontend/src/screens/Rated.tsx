@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import {
@@ -20,8 +20,6 @@ import { useAsyncAction } from "../films/useAsyncAction";
 import { EditableWall } from "./rated/EditableWall";
 import { EditToggle } from "./rated/EditToggle";
 import { editableBands } from "./rated/moves";
-import { useEditKeys } from "./rated/useEditKeys";
-import { useHeldPlace } from "./rated/useHeldPlace";
 
 /**
  * The Rated screen: the ordering as ten band rows, and the rate-later queue below it.
@@ -42,7 +40,7 @@ import { useHeldPlace } from "./rated/useHeldPlace";
  * on the demo account, whose wall is content rather than a control. Edit mode lives in
  * the URL: "Adjust on the wall" is then a plain link, and the back button leaves it.
  * The toggle stays in reach down the wall, by a floating button and by the keyboard, and
- * using it never moves the posters the owner is looking at.
+ * using it holds the page on the posters the owner is looking at.
  */
 export function Rated() {
   const { account } = useAuth();
@@ -88,15 +86,14 @@ export function Rated() {
     () => setParams((current) => without(current, "film"), { replace: true }),
     [setParams],
   );
-  const holdPlace = useHeldPlace(wall, editing);
   const toggleEditing = useCallback(() => {
-    holdPlace();
-    setParams(
-      (current) => (current.has("edit") ? without(current, "edit", "film") : withEdit(current)),
-      { replace: true },
-    );
-  }, [holdPlace, setParams]);
-  useEditKeys({ available: editable && loaded, editing, dragging, onToggle: toggleEditing });
+    // The URL as it is, not as last rendered: the router commits in a transition, so a
+    // second quick press can arrive before the first has reached the screen.
+    const current = new URLSearchParams(window.location.search);
+    setParams(current.has("edit") ? without(current, "edit", "film") : withEdit(current), {
+      replace: true,
+    });
+  }, [setParams]);
 
   return (
     <>
@@ -112,11 +109,17 @@ export function Rated() {
             rated={rated}
             filters={filters}
             onChange={setFilters}
-            editable={editable}
             editing={editing}
-            dragging={dragging}
-            wall={wall}
-            onToggleEditing={toggleEditing}
+            editToggle={
+              editable && (
+                <EditToggle
+                  editing={editing}
+                  dragging={dragging}
+                  wall={wall}
+                  onToggle={toggleEditing}
+                />
+              )
+            }
           />
 
           <section className="section" aria-labelledby="ordering-heading" ref={wall}>
@@ -216,33 +219,23 @@ function Controls({
   rated,
   filters,
   onChange,
-  editable,
   editing,
-  dragging,
-  wall,
-  onToggleEditing,
+  editToggle,
 }: {
   rated: RatedScreen;
   filters: RatedFilters;
   onChange: (filters: RatedFilters) => void;
-  editable: boolean;
   editing: boolean;
-  dragging: boolean;
-  wall: RefObject<HTMLElement | null>;
-  onToggleEditing: () => void;
+  /** The edit toggle, where this wall has one. */
+  editToggle: ReactNode;
 }) {
   const set = (patch: RatedFilters) => onChange({ ...filters, ...patch });
 
   return (
     <div className="rated-controls" data-editing={editing ? "true" : undefined}>
-      {editable && (
+      {editToggle && (
         <div className="edit-bar">
-          <EditToggle
-            editing={editing}
-            dragging={dragging}
-            wall={wall}
-            onToggle={onToggleEditing}
-          />
+          {editToggle}
           {editing && (
             <p className="muted edit-hint">
               Drag a poster to move it, within its band or into another. Every move saves at once.{" "}

@@ -1,4 +1,7 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+
+import { useEditKeys } from "./useEditKeys";
+import { useHeldPlace } from "./useHeldPlace";
 
 /**
  * The one way in and out of edit mode, in reach however far down the wall the owner is.
@@ -10,7 +13,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from "react";
  *
  * The two are one control in two places, so only ever one of them is there: the other is
  * hidden from the screen and the accessibility tree alike, and keyboard focus goes with
- * whichever is showing.
+ * whichever is showing. The keys live here too, so they work exactly where the toggle is.
  */
 export function EditToggle({
   editing,
@@ -26,8 +29,16 @@ export function EditToggle({
 }) {
   const home = useRef<HTMLButtonElement>(null);
   const float = useRef<HTMLButtonElement>(null);
-  const away = useAlongTheWall(home, wall);
-  const floating = away && !dragging;
+  const holdPlace = useHeldPlace(wall, editing);
+  const toggle = useCallback(() => {
+    holdPlace();
+    onToggle();
+  }, [holdPlace, onToggle]);
+  useEditKeys({ editing, dragging, onToggle: toggle });
+  // After the held place on purpose: what it scrolls to decides which toggle shows, and
+  // both have to land in the one commit.
+  const along = useAlongTheWall(home, wall, editing);
+  const floating = along && !dragging;
 
   // Runs in the commit that hides one of them, while the browser still has focus on it.
   useLayoutEffect(() => {
@@ -41,13 +52,13 @@ export function EditToggle({
     "aria-pressed": editing,
     "aria-keyshortcuts": editing ? "E Escape" : "E",
     title: editing ? "Shortcut: E or Esc" : "Shortcut: E",
-    onClick: onToggle,
+    onClick: toggle,
     children: editing ? "Done editing" : "Edit the wall",
   } as const;
 
   return (
     <>
-      <button {...shared} ref={home} data-away={floating ? "true" : undefined} />
+      <button {...shared} ref={home} data-floating={floating ? "true" : undefined} />
       <div className="edit-float" hidden={!floating}>
         <button {...shared} ref={float} />
       </div>
@@ -63,32 +74,38 @@ export function EditToggle({
  * `scroll-margin-top`, so the stylesheet stays the one place that knows it.
  */
 function useAlongTheWall(
-  toggle: RefObject<HTMLElement | null>,
-  wall: RefObject<HTMLElement | null>,
+  toggleRef: RefObject<HTMLElement | null>,
+  wallRef: RefObject<HTMLElement | null>,
+  editing: boolean,
 ): boolean {
   const [along, setAlong] = useState(false);
 
-  useLayoutEffect(() => {
-    const measure = () => {
-      if (toggle.current === null || wall.current === null) return;
-      const top = parseFloat(getComputedStyle(toggle.current).scrollMarginTop);
-      setAlong(
-        toggle.current.getBoundingClientRect().bottom <= top &&
-          wall.current.getBoundingClientRect().bottom > top,
-      );
-    };
+  const measure = useCallback(() => {
+    if (toggleRef.current === null || wallRef.current === null) return;
+    const top = parseFloat(getComputedStyle(toggleRef.current).scrollMarginTop);
+    setAlong(
+      toggleRef.current.getBoundingClientRect().bottom <= top &&
+        wallRef.current.getBoundingClientRect().bottom > top,
+    );
+  }, [toggleRef, wallRef]);
+
+  useLayoutEffect(measure, [measure, editing]);
+
+  // Not a layout effect: the wall comes after its controls, and on the first render its ref
+  // is not attached until every layout effect above it has run.
+  useEffect(() => {
     measure();
     window.addEventListener("scroll", measure, { passive: true });
     window.addEventListener("resize", measure);
-    // The wall also changes height with nobody scrolling: a filter, a drop, edit mode.
+    // The wall also changes height with nobody scrolling: a filter, a drop, a re-read.
     const resized = new ResizeObserver(measure);
-    if (wall.current !== null) resized.observe(wall.current);
+    if (wallRef.current !== null) resized.observe(wallRef.current);
     return () => {
       window.removeEventListener("scroll", measure);
       window.removeEventListener("resize", measure);
       resized.disconnect();
     };
-  }, [toggle, wall]);
+  }, [measure, wallRef]);
 
   return along;
 }
